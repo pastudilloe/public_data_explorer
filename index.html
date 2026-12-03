@@ -648,12 +648,18 @@ function renderTopicMenu(C){
 function renderRefine(C){
   $("#refine").innerHTML=REFINE.map(r=>{
     const m=C["r:"+r.key];const cur=S.refine[r.key]||"";
-    const opts=[...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-    if(cur&&!m.has(cur))opts.unshift([cur,0]);
-    if(!opts.length&&!cur)return "";
-    return `<div><label for="rf-${r.key}">${esc(r.label)}</label><select id="rf-${r.key}" data-refine="${r.key}" class="${cur?"on":""}"><option value="">Any</option>${opts.map(([v,n])=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)} (${nf(n)})</option>`).join("")}</select></div>`;
+    const all=[...m.entries()];
+    if(cur&&!m.has(cur))all.push([cur,0]);
+    if(!all.length)return "";
+    // real categories first (largest first); placeholder statuses ("Not assessed", "Unknown"…) listed last
+    const bycount=(a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]);
+    const main=all.filter(([v])=>!isStatus(v)).sort(bycount), tail=all.filter(([v])=>isStatus(v)).sort(bycount);
+    const opt=([v,n])=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)} (${nf(n)})</option>`;
+    return `<div><label for="rf-${r.key}">${esc(r.label)}</label><select id="rf-${r.key}" data-refine="${r.key}" class="${cur?"on":""}"><option value="">Any</option>${main.map(opt).join("")}${main.length&&tail.length?`<option disabled>──────────</option>`:""}${tail.map(opt).join("")}</select></div>`;
   }).join("")+(Object.keys(S.refine).length?`<div class="actions"><button type="button" class="linklike" id="clearRefine">Clear these filters</button></div>`:"");
 }
+// values that record missing information rather than a category
+const isStatus=v=>/^(Not assessed|Not documented|None recorded|Unknown|Not confirmed|Not tested|Not verified|Not applicable.*|Scope not documented|Not classified|No verified URL)$/.test(v);
 function renderHeading(){
   const parts=[];
   if(S.country){const m=COUNTRY_META.get(S.country);parts.push(m?m.name:S.country);}
