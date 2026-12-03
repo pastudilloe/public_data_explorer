@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global Public Data Explorer | Department of Economics | SOAS University of London</title>
+<meta name="description" content="Browse statistical offices, open-data portals, researched datasets and data APIs by country and type.">
+<meta name="theme-color" content="#F2A900">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Crect x='3' y='3' width='10' height='10' fill='%23F2A900'/%3E%3C/svg%3E">
+<style>
+:root{
+  --black:#000;
+  --ink:#1d1d1b;
+  --text:#2b2b2b;
+  --mute:#666;
+  --rule:#d9d9d9;
+  --rule-soft:#ececec;
+  --tint:#f4f4f4;
+  --gold:#F2A900;
+  --gold-text:#8a6100;
+  --sel:#fff6dc;
+  --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);color:var(--text);background:#fff;font-size:16px;line-height:1.5}
+a{color:var(--ink)}
+a:hover{color:var(--gold-text)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--black);outline-offset:2px;box-shadow:0 0 0 4px var(--gold)}
+.container{max-width:1440px;margin:0 auto;padding:0 32px}
+@media(max-width:700px){.container{padding:0 16px}}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip-link{position:absolute;left:-9999px}
+.skip-link:focus{left:16px;top:8px;background:#fff;padding:8px 12px;z-index:100}
+
+/* ---------- site header ---------- */
+.site-header{border-bottom:1px solid var(--rule);background:#fff}
+.site-header .container{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-top:22px}
+.identity{display:block;text-decoration:none;color:var(--black);padding-bottom:18px}
+.identity .uni{display:block;font-size:24px;font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.identity .dept{display:block;font-size:16px;color:var(--mute);margin-top:4px}
+.identity img{height:44px;display:block;margin-bottom:6px}
+.primary-nav ul{list-style:none;display:flex;flex-wrap:wrap;margin:0;padding:0}
+.primary-nav a{display:block;padding:10px 0 16px;margin-left:28px;text-decoration:none;color:var(--ink);font-weight:500;border-bottom:4px solid transparent}
+.primary-nav a:hover{border-bottom-color:var(--rule)}
+.primary-nav a[aria-current=page]{border-bottom-color:var(--gold);color:var(--black)}
+@media(max-width:820px){.primary-nav a{margin:0 20px 0 0}}
+
+/* ---------- title band ---------- */
+.title-band{background:var(--black);color:#fff}
+.title-band .container{padding-top:40px;padding-bottom:36px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:end}
+@media(max-width:900px){.title-band .container{grid-template-columns:1fr;gap:20px;padding-top:28px;padding-bottom:28px}}
+.title-band .container>*{min-width:0}
+.title-band h1{margin:0;overflow-wrap:anywhere;font-size:clamp(28px,3.6vw,46px);line-height:1.08;font-weight:700;letter-spacing:-.015em}
+.title-band p{margin:14px 0 0;color:#cfcfcf;max-width:620px}
+.site-search label{display:block;font-weight:700;margin-bottom:8px}
+.site-search .field{display:flex;border:2px solid #fff}
+.site-search input{flex:1;min-width:0;border:0;padding:14px 14px;font-size:17px;background:#fff;color:var(--black)}
+.site-search input:focus{outline:none}
+.site-search .field:focus-within{box-shadow:0 0 0 3px var(--gold)}
+.site-search button{border:0;background:var(--gold);color:var(--black);font-weight:700;padding:0 22px;cursor:pointer}
+.site-search button:hover{background:#ffc226}
+.site-search small{display:block;color:#aaa;margin-top:8px;font-size:13px}
+
+/* ---------- views ---------- */
+.view[hidden]{display:none!important}
+.page-intro{padding:32px 0 8px}
+.page-intro h2{font-size:30px;margin:0 0 6px;color:var(--black);letter-spacing:-.01em}
+.page-intro p{margin:0;color:var(--mute);max-width:820px}
+
+/* ---------- explore: three panes ---------- */
+.explorer{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;border-top:0}
+.explorer.with-detail{grid-template-columns:300px minmax(0,1fr) 440px}
+@media(max-width:1250px){.explorer.with-detail{grid-template-columns:280px minmax(0,1fr)}}
+@media(max-width:980px){.explorer,.explorer.with-detail{grid-template-columns:1fr}}
+
+.browse{border-right:1px solid var(--rule);padding:24px 24px 40px 0}
+@media(max-width:980px){.browse{border-right:0;padding:16px 0;display:none}.browse.open{display:block}}
+.browse-toggle{display:none;margin:16px 0 0;width:100%;text-align:left;background:var(--tint);border:1px solid var(--rule);padding:12px 14px;font-weight:700;cursor:pointer}
+@media(max-width:980px){.browse-toggle{display:block}}
+.menu{margin-bottom:28px}
+.menu h3{font-size:17px;margin:0 0 10px;color:var(--black);display:flex;justify-content:space-between;align-items:baseline}
+.menu h3 button{font-size:13px;font-weight:400;background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;cursor:pointer}
+.menu .filter-input{width:100%;border:1px solid #bdbdbd;padding:8px 10px;font-size:14px;margin-bottom:8px}
+.menu .filter-input:focus{border-color:var(--black)}
+.scroll-list{max-height:380px;overflow-y:auto;border:1px solid var(--rule);background:#fff;scrollbar-width:thin}
+.scroll-list.short{max-height:300px}
+.scroll-list ul{list-style:none;margin:0;padding:0}
+.scroll-list .group{position:sticky;top:0;background:var(--tint);font-size:12.5px;font-weight:700;color:var(--ink);padding:6px 10px;border-bottom:1px solid var(--rule);border-top:1px solid var(--rule);z-index:1;display:flex;justify-content:space-between;cursor:pointer}
+.scroll-list .group:first-child{border-top:0}
+.scroll-list .group:hover{background:#eaeaea}
+.scroll-list .group[aria-pressed=true]{background:var(--sel);box-shadow:inset 4px 0 0 var(--gold)}
+.item{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule-soft);background:#fff;padding:7px 10px 7px 14px;font-size:14px;cursor:pointer;line-height:1.3}
+.item:hover{background:#fafafa}
+.item[aria-pressed=true]{background:var(--sel);box-shadow:inset 4px 0 0 var(--gold);font-weight:700}
+.item .n{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.item.zero{color:#aaa}
+.item.all{font-weight:700}
+
+/* results */
+.results{padding:24px 32px 60px;min-width:0}
+@media(max-width:980px){.results{padding:16px 0 50px}}
+.trail{font-size:14px;color:var(--mute);margin:0 0 4px}
+.trail button{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font-size:14px}
+.results-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:12px 20px;border-bottom:2px solid var(--black);padding-bottom:10px}
+.results-head h2{margin:0;font-size:26px;color:var(--black);flex:1;min-width:240px;letter-spacing:-.01em}
+.results-head h2 small{font-weight:400;color:var(--mute);font-size:16px;margin-left:6px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.controls select{border:1px solid #bdbdbd;padding:6px 8px;background:#fff;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--black)}
+.seg button{border:0;background:#fff;padding:6px 12px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--black);color:#fff}
+.linklike{background:none;border:0;padding:0;text-decoration:underline;cursor:pointer;font-size:14px;color:var(--ink)}
+.refine{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 14px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.refine label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:3px}
+.refine select{width:100%;border:1px solid #bdbdbd;padding:6px 8px;background:#fff;font-size:14px}
+.refine select.on{border-color:var(--black);background:var(--sel);font-weight:700}
+.refine .actions{display:flex;align-items:flex-end}
+@media(max-width:700px){.refine{grid-template-columns:1fr 1fr}.site-search button{padding:0 14px}}
+.caveat{font-size:13px;color:var(--mute);margin:10px 0 0}
+
+/* country profile */
+.profile{border:1px solid var(--rule);margin:18px 0 4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.profile>div{padding:16px 18px;border-right:1px solid var(--rule-soft)}
+.profile h3{margin:0 0 8px;font-size:15px;color:var(--black)}
+.profile ul{margin:0;padding:0;list-style:none;font-size:14px}
+.profile li{margin:0 0 6px}
+.profile .count-line{font-size:14px;color:var(--text)}
+.profile .count-line b{font-size:22px;color:var(--black);display:block;line-height:1.1}
+.profile .muted{color:var(--mute);font-size:13px}
+
+/* list */
+.result-list{list-style:none;margin:0;padding:0}
+.result{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:20px;padding:18px 0;border-bottom:1px solid var(--rule)}
+@media(max-width:700px){.result{grid-template-columns:1fr;gap:8px}}
+.result.active{background:linear-gradient(90deg,var(--sel),#fff 60%);box-shadow:inset 4px 0 0 var(--gold);padding-left:14px}
+.result .kind{font-size:13px;color:var(--gold-text);font-weight:700;margin:0}
+.result h3{margin:2px 0 2px;font-size:19px;line-height:1.3}
+.result h3 a{color:var(--black);text-decoration:none}
+.result h3 a:hover{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px}
+.result .orig{margin:0;color:var(--mute);font-size:14px;font-style:italic}
+.result .by{margin:4px 0 6px;font-size:14px;color:var(--text)}
+.result .desc{margin:0;font-size:14.5px;color:#444;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.result .facts{font-size:13px;color:var(--mute);margin:6px 0 0}
+.side dl{margin:0;font-size:13px}
+.side dt{color:var(--mute)}
+.side dd{margin:0 0 8px;font-weight:700;color:var(--ink)}
+.side dd.acc-open{color:#1f5f2b}
+.side dd.acc-closed{color:#8a1c1c}
+mark{background:#ffe9a8;color:inherit}
+
+/* table */
+.table-wrap{overflow-x:auto}
+table.grid{border-collapse:collapse;width:100%;font-size:14px;margin-top:4px}
+table.grid th{text-align:left;font-size:13px;color:var(--mute);font-weight:700;border-bottom:1px solid var(--black);padding:10px 10px 8px 0;white-space:nowrap;cursor:pointer;user-select:none}
+table.grid th[aria-sort=ascending]::after{content:" ↑"}
+table.grid th[aria-sort=descending]::after{content:" ↓"}
+table.grid td{border-bottom:1px solid var(--rule-soft);padding:9px 10px 9px 0;vertical-align:top}
+table.grid tr{cursor:pointer}
+table.grid tbody tr:hover{background:#fafafa}
+table.grid tr.active{background:var(--sel)}
+table.grid td.name a{font-weight:700;color:var(--black);text-decoration:none}
+table.grid td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.more-row{text-align:center;padding:24px 0}
+.button{display:inline-block;background:var(--black);color:#fff;border:2px solid var(--black);padding:10px 18px;font-weight:700;text-decoration:none;cursor:pointer;font-size:15px}
+.button:hover{background:#fff;color:var(--black)}
+.button.secondary{background:#fff;color:var(--black)}
+.button.secondary:hover{background:var(--black);color:#fff}
+.button.gold{background:var(--gold);border-color:var(--gold);color:var(--black)}
+.button.gold:hover{background:#ffc226;border-color:#ffc226}
+.button.small{padding:6px 12px;font-size:14px}
+.nothing{padding:40px 0;color:var(--mute)}
+.nothing h3{color:var(--black);margin:0 0 6px}
+
+/* detail pane */
+.detail{border-left:1px solid var(--rule);background:#fff;min-width:0}
+.detail-inner{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding:24px 28px 40px}
+@media(max-width:1250px){.detail{position:fixed;inset:0 0 0 auto;width:min(560px,100%);z-index:40;box-shadow:-10px 0 40px rgba(0,0,0,.18);border-left:4px solid var(--gold)}.detail-inner{max-height:100%;height:100%}}
+.detail .close{float:right;background:none;border:1px solid #bdbdbd;padding:4px 10px;cursor:pointer;font-size:14px}
+.detail .kind{font-size:13px;color:var(--gold-text);font-weight:700;margin:0}
+.detail h2{font-size:24px;line-height:1.2;margin:4px 0 4px;color:var(--black);letter-spacing:-.01em}
+.detail .orig{color:var(--mute);font-style:italic;margin:0 0 6px}
+.detail .by{margin:0 0 14px;font-size:15px}
+.detail .links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.detail section{border-top:1px solid var(--rule);padding:14px 0}
+.detail section h3{font-size:16px;margin:0 0 8px;color:var(--black)}
+.detail dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+.detail dt{color:var(--mute)}
+.detail dd{margin:0;word-break:break-word}
+.detail .note{background:var(--tint);padding:8px 10px;font-size:13.5px}
+.detail .related{list-style:none;margin:0;padding:0;font-size:14px}
+.detail .related li{padding:5px 0;border-bottom:1px solid var(--rule-soft)}
+.detail .related span{color:var(--mute);font-size:12.5px}
+.detail-empty{padding:30px 28px;color:var(--mute);font-size:14px}
+
+/* directory views */
+.directory{columns:4 240px;column-gap:32px;padding:10px 0 50px}
+.region-block{break-inside:avoid;margin:0 0 26px}
+.region-block h3{font-size:17px;margin:0 0 6px;padding-bottom:6px;border-bottom:2px solid var(--black);color:var(--black)}
+.region-block ul{list-style:none;margin:0;padding:0}
+.region-block li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--rule-soft);font-size:14.5px}
+.region-block li a{text-decoration:none;color:var(--ink)}
+.region-block li a:hover{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px}
+.region-block li span{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.dir-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:18px 0 8px}
+.dir-tools input[type=search]{border:1px solid #bdbdbd;padding:9px 10px;min-width:min(280px,100%)}
+.dir-tools label{display:inline-flex;gap:6px;align-items:center;font-size:15px}
+.types-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 40px;padding:10px 0 50px}
+.types-grid section{margin-bottom:28px}
+.types-grid h3{font-size:19px;margin:0 0 4px;padding-bottom:6px;border-bottom:2px solid var(--black);color:var(--black)}
+.types-grid p.lead{font-size:14px;color:var(--mute);margin:6px 0 8px}
+.types-grid table{width:100%;border-collapse:collapse;font-size:14.5px}
+.types-grid td{padding:7px 0;border-bottom:1px solid var(--rule-soft);vertical-align:top}
+.types-grid td:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+.types-grid td a{text-decoration:none;font-weight:700}
+.types-grid td small{display:block;color:var(--mute);font-weight:400}
+.prose{max-width:860px;padding:10px 0 60px}
+.prose h3{font-size:20px;color:var(--black);margin:28px 0 8px}
+.prose table{border-collapse:collapse;font-size:14.5px;width:100%;margin:8px 0}
+.prose td,.prose th{border-bottom:1px solid var(--rule);padding:7px 10px 7px 0;text-align:left;vertical-align:top}
+.prose code{background:var(--tint);padding:1px 4px}
+
+.loading{padding:60px 0;color:var(--mute)}
+.loading .bar{height:3px;background:var(--rule-soft);margin-top:12px;max-width:420px;overflow:hidden}
+.loading .bar i{display:block;height:100%;width:40%;background:var(--gold);animation:mv 1s infinite linear}
+@keyframes mv{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+.error{padding:40px 0;color:#8a1c1c}
+
+/* footer */
+.site-footer{background:var(--ink);color:#d0d0d0;font-size:14px;margin-top:20px}
+.site-footer .container{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:32px;padding-top:36px;padding-bottom:36px}
+@media(max-width:820px){.site-footer .container{grid-template-columns:1fr}}
+.site-footer h2{font-size:15px;color:#fff;margin:0 0 8px}
+.site-footer p{margin:0 0 6px}
+.site-footer a{color:#fff}
+.site-footer .base{border-top:1px solid #3a3a3a;padding:14px 0;font-size:13px;color:#9a9a9a}
+@media print{.site-header nav,.title-band form,.browse,.refine,.controls,.more-row,.site-footer{display:none!important}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="container">
+    <a class="identity" href="#view=explore" id="identity">
+      <span class="uni" id="uniName">SOAS University of London</span>
+      <span class="dept" id="deptName">Department of Economics</span>
+    </a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <ul>
+        <li><a href="#view=explore" data-view="explore">Explore data</a></li>
+        <li><a href="#view=explore&amp;level=Dataset" data-view="datasets">Researched datasets</a></li>
+        <li><a href="#view=countries" data-view="countries">Countries</a></li>
+        <li><a href="#view=types" data-view="types">Data types</a></li>
+        <li><a href="#view=about" data-view="about">About</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<div class="title-band">
+  <div class="container">
+    <div>
+      <h1>Global Public Data Explorer</h1>
+      <p>Statistical offices, open-data portals, researched datasets and data APIs for teaching and research in economics and the social sciences, arranged by country and by type of data.</p>
+    </div>
+    <form class="site-search" id="searchForm" role="search" autocomplete="off">
+      <label for="q">Search the catalogue</label>
+      <div class="field">
+        <input id="q" type="search" placeholder="e.g. labour force survey Ecuador, manzana, SDMX">
+        <button type="submit">Search</button>
+      </div>
+      <small>Searches names in English and in the original language, institutions, acronyms, places and descriptions.</small>
+    </form>
+  </div>
+</div>
+
+<main id="main">
+  <!-- EXPLORE -->
+  <div class="view container" id="view-explore">
+    <button class="browse-toggle" type="button" id="browseToggle" aria-expanded="false" aria-controls="browse">Browse by country, type and topic</button>
+    <div class="explorer" id="explorer">
+      <aside class="browse" id="browse" aria-label="Browse">
+        <div class="menu">
+          <h3><span>Countries</span><button type="button" data-reset="country">All</button></h3>
+          <label class="visually-hidden" for="countryFilter">Find a country</label>
+          <input class="filter-input" id="countryFilter" type="search" placeholder="Find a country">
+          <div class="scroll-list" id="countryList" role="list"></div>
+        </div>
+        <div class="menu">
+          <h3><span>Type of data</span><button type="button" data-reset="kind">All</button></h3>
+          <div class="scroll-list" id="typeList"></div>
+        </div>
+        <div class="menu">
+          <h3><span>Topic</span><button type="button" data-reset="topic">All</button></h3>
+          <div class="scroll-list short" id="topicList"></div>
+        </div>
+      </aside>
+
+      <section class="results" aria-labelledby="resultsTitle">
+        <p class="trail" id="trail"></p>
+        <div class="results-head">
+          <h2 id="resultsTitle" tabindex="-1">Loading…</h2>
+          <div class="controls">
+            <label class="visually-hidden" for="sort">Sort</label>
+            <select id="sort">
+              <option value="relevance">Most relevant</option>
+              <option value="name">Name A–Z</option>
+              <option value="country">Country</option>
+              <option value="recent">Latest data year</option>
+              <option value="teaching">Teaching score</option>
+              <option value="quality">Quality score</option>
+            </select>
+            <span class="seg" role="group" aria-label="Display">
+              <button type="button" data-display="list" aria-pressed="true">List</button>
+              <button type="button" data-display="table" aria-pressed="false">Table</button>
+            </span>
+            <button type="button" class="linklike" id="download">Download CSV</button>
+          </div>
+        </div>
+        <div class="refine" id="refine"></div>
+        <div id="profile"></div>
+        <p class="caveat" id="caveat"></p>
+        <div id="output"><div class="loading">Loading the catalogue…<div class="bar"><i></i></div></div></div>
+      </section>
+
+      <aside class="detail" id="detail" hidden aria-label="Selected resource"><div class="detail-inner" id="detailInner" tabindex="-1"></div></aside>
+    </div>
+  </div>
+
+  <!-- COUNTRIES -->
+  <div class="view container" id="view-countries" hidden>
+    <div class="page-intro"><h2>Countries and territories</h2>
+      <p>Every country with at least one institution, portal or dataset in the catalogue, by world region. The figures show the number of resources and, where there are any, the individually researched datasets.</p></div>
+    <div class="dir-tools"><label class="visually-hidden" for="dirFilter">Filter countries</label><input id="dirFilter" type="search" placeholder="Filter countries">
+      <label><input type="checkbox" id="dirOnlyDs"> Only countries with researched datasets</label></div>
+    <div class="directory" id="directory"></div>
+  </div>
+
+  <!-- TYPES -->
+  <div class="view container" id="view-types" hidden>
+    <div class="page-intro"><h2>Types of data</h2>
+      <p>The catalogue holds four kinds of entries: datasets, data APIs, institutions, and portals and repositories. Choose a type to see every entry of that type.</p></div>
+    <div class="types-grid" id="typesGrid"></div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="view container" id="view-about" hidden>
+    <div class="page-intro"><h2>About the catalogue</h2></div>
+    <div class="prose" id="aboutText"></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div>
+      <h2 id="footUni">SOAS University of London</h2>
+      <p id="footDept">Department of Economics</p>
+      <p>Global Public Data Explorer: a teaching and research resource.</p>
+    </div>
+    <div>
+      <h2>Data</h2>
+      <p id="footData">Loading…</p>
+    </div>
+    <div>
+      <h2>Attribution</h2>
+      <p>Most portal records come from the Common Data Index dataportals-registry, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>. Dataset licences belong to each publisher.</p>
+    </div>
+  </div>
+  <div class="container base">Being publicly visible does not mean data may be reused. Check the publisher's licence before reusing any data.</div>
+</footer>
+
+<script>
+"use strict";
+/* ======================================================================
+   SETTINGS
+   To update the data, upload the new file to the repository and change
+   DATA_URL. It accepts a relative path (same repository as this page) or
+   a full URL, e.g.
+   https://raw.githubusercontent.com/<user>/<repo>/main/data/Global_Public_Data_Explorer.csv.gz
+   Plain .csv and gzip-compressed .csv.gz are both supported.
+   ====================================================================== */
+const DATA_URL = "data/Global_Public_Data_Explorer.csv.gz";
+const SITE = {
+  university: "SOAS University of London",
+  department: "Department of Economics",
+  logo: ""            // optional: path to the official logo file supplied by SOAS
+};
+const PAGE_STEP = 40;
+
+/* ====================================================================== */
+const LEVELS = ["Dataset","API","Institution","Repository"];
+const LEVEL_NAME = {Dataset:"Researched datasets",API:"Data APIs",Institution:"Institutions",Repository:"Portals and repositories"};
+const LEVEL_SINGULAR = {Dataset:"Dataset",API:"Data API",Institution:"Institution",Repository:"Portal or repository"};
+const LEVEL_LEAD = {
+  Dataset:"Datasets studied one by one: coverage, access, quality and teaching use are documented for each.",
+  API:"Statistical query services that return data, not just catalogue metadata.",
+  Institution:"National statistical offices, mapping agencies, central banks and international organisations.",
+  Repository:"Open-data portals, microdata catalogues, geoportals and research repositories, mostly drawn from public registries."
+};
+const LEVEL_RANK = {Dataset:0,API:1,Institution:2,Repository:3};
+const REFINE = [
+  {key:"access_type", label:"Access conditions"},
+  {key:"content_tags", label:"Data content", multi:true},
+  {key:"geographic_granularity", label:"Smallest geographic unit"},
+  {key:"unit_of_observation", label:"Unit of observation", multi:true},
+  {key:"recommended_methods", label:"Suitable methods", multi:true},
+  {key:"api_scope", label:"API returns"},
+  {key:"data_formats", label:"File format", multi:true},
+  {key:"verification_status", label:"Verification evidence"}
+];
+const LABELS = {
+  resource_id:"Identifier", name_original:"Original name", resource_type:"Type", institution:"Institution",
+  institution_acronym:"Acronym", description:"Description", country:"Country", country_code:"Country code", region:"Region",
+  coverage_level:"Geographic scope", geographic_coverage:"Coverage", primary_topic:"Main topic", secondary_topics:"Other topics",
+  content_tags:"Data content", access_type:"Access conditions", website_url:"Website", unit_of_observation:"Unit of observation",
+  observed_or_modelled:"Observed or modelled", geographic_granularity:"Smallest geographic unit", local_unit_name:"Local unit name",
+  geographic_identifiers:"Geographic codes", linkable_dataset_ids:"Can be linked with", first_available_year:"First year",
+  last_available_year:"Last year", available_years:"Years available", last_data_update:"Last data update",
+  update_frequency:"Update frequency", data_formats:"File formats", machine_readable:"Machine-readable",
+  access_methods:"How to access", licence:"Licence", reuse_permission:"Reuse permission", download_url:"Download",
+  api_url:"API endpoint", api_scope:"API returns", api_authentication:"API authentication",
+  api_documentation_url:"API documentation", documentation_url:"Documentation", geographic_boundaries_url:"Boundary files",
+  datasets_reported:"Datasets reported by the portal", recommended_methods:"Suitable methods",
+  teaching_suitability_score:"Teaching score", teaching_level:"Teaching level", teaching_application:"Teaching ideas",
+  quality_score:"Quality score", quality_assessment_coverage:"Assessment coverage", quality_evidence_type:"Quality evidence",
+  verification_status:"Verification evidence", verification_scope:"What was checked", last_verified:"Last checked",
+  limitations:"Limitations", parent_resource_id:"Part of", institution_id:"Institution", dataset_family_id:"Dataset family",
+  registry_id:"Registry identifier", source_ids:"Sources"
+};
+const SECTIONS = [
+  ["Access",["access_type","access_methods","api_scope","api_authentication","data_formats","machine_readable","licence","reuse_permission","website_url","download_url","api_url","api_documentation_url","documentation_url","geographic_boundaries_url"]],
+  ["Content and coverage",["primary_topic","secondary_topics","content_tags","unit_of_observation","observed_or_modelled","coverage_level","geographic_coverage","geographic_granularity","local_unit_name","geographic_identifiers","first_available_year","last_available_year","available_years","last_data_update","update_frequency","datasets_reported","linkable_dataset_ids"]],
+  ["Teaching and analysis",["recommended_methods","teaching_suitability_score","teaching_level","teaching_application"]],
+  ["Quality and evidence",["quality_score","quality_assessment_coverage","quality_evidence_type","verification_status","verification_scope","last_verified","limitations"]],
+  ["Identifiers",["resource_id","parent_resource_id","institution_id","dataset_family_id","registry_id","source_ids","country_code"]]
+];
+const URL_FIELDS = new Set(["website_url","download_url","api_url","api_documentation_url","documentation_url","geographic_boundaries_url"]);
+const MULTI = new Set(["secondary_topics","content_tags","unit_of_observation","data_formats","access_methods","recommended_methods","linkable_dataset_ids","source_ids"]);
+const TYPE_NOTES = {
+  "Census microdata":"Person or household records from population censuses",
+  "Small-area census tables":"Census counts for blocks, sectors, output areas and similar units",
+  "Household survey microdata":"Survey records for households and individuals",
+  "Administrative register":"Records collected by public bodies (firms, hospitals, schools)",
+  "Boundaries and geographic frames":"Boundary files and geostatistical frames for mapping and joins",
+  "Population grid (modelled)":"Gridded population estimates, not census counts",
+  "Transaction records":"Contract-level public procurement data",
+  "Statistical data API":"Query services that return statistical tables",
+  "National statistical office":"The official producer of national statistics",
+  "National open data portal":"The government's main open-data catalogue",
+  "Microdata catalogue":"Catalogues of survey and census microdata (often NADA)",
+  "Geospatial portal / SDI":"Map services, geoportals and spatial data infrastructures",
+  "Statistical database / indicators portal":"Indicator databases and statistical query tools",
+  "Census data portal":"Portals dedicated to census results"
+};
+
+/* ---------------- state ---------------- */
+let DATA=[], COLS=[], BY_ID=new Map(), CHILDREN=new Map(), BY_INST=new Map(), COUNTRY_META=new Map();
+const S={view:"explore", inst:null, q:"", country:null, region:null, level:null, type:null, topic:null, refine:{}, sort:"relevance", display:"list", shown:PAGE_STEP, id:null, tsort:null, tdir:1};
+let RESULTS=[];
+
+/* ---------------- helpers ---------------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const nf=n=>Number(n).toLocaleString("en-GB");
+const split=v=>v?String(v).split("|").filter(Boolean):[];
+const safeUrl=u=>/^(https?|ftp):\/\//i.test(u||"")?u:null;
+const plural=(n,a,b)=>`${nf(n)} ${n===1?a:b}`;
+
+function parseCSV(text){
+  const rows=[];let row=[],field="",i=0;const n=text.length;
+  if(text.charCodeAt(0)===0xFEFF)i=1;
+  while(i<n){
+    const c=text.charCodeAt(i);
+    if(c===34){i++;let st=i;for(;;){const j=text.indexOf('"',i);if(j<0){field+=text.slice(st);i=n;break;}
+      if(text.charCodeAt(j+1)===34){field+=text.slice(st,j+1);i=j+2;st=i;continue;}field+=text.slice(st,j);i=j+1;break;}continue;}
+    if(c===44){row.push(field);field="";i++;continue;}
+    if(c===10||c===13){row.push(field);field="";rows.push(row);row=[];if(c===13&&text.charCodeAt(i+1)===10)i++;i++;continue;}
+    let j=i;while(j<n){const d=text.charCodeAt(j);if(d===44||d===10||d===13||d===34)break;j++;}field+=text.slice(i,j);i=j;
+  }
+  if(field!==""||row.length){row.push(field);rows.push(row);}
+  return rows;
+}
+async function fetchText(url){
+  const r=await fetch(url,{cache:"no-cache"});
+  if(!r.ok) throw new Error(`The data file could not be loaded (HTTP ${r.status}) from: ${url}`);
+  const buf=new Uint8Array(await r.arrayBuffer());
+  if(buf[0]===0x1f&&buf[1]===0x8b){
+    const s=new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return await new Response(s).text();
+  }
+  return new TextDecoder("utf-8").decode(buf);
+}
+
+/* ---------------- load ---------------- */
+async function boot(){
+  applySiteText();
+  try{
+    const text=await fetchText(DATA_URL);
+    const rows=parseCSV(text);
+    COLS=rows[0].map(h=>h.trim());
+    for(const need of ["resource_id","resource_name","resource_level"]) if(!COLS.includes(need)) throw new Error(`The data file has no "${need}" column.`);
+    DATA=[];
+    for(let k=1;k<rows.length;k++){const r=rows[k];if(r.length===1&&r[0]==="")continue;const o={};for(let j=0;j<COLS.length;j++)o[COLS[j]]=r[j]??"";prep(o);DATA.push(o);}
+    index();
+    $("#footData").innerHTML=`${nf(DATA.length)} entries · <a href="${esc(DATA_URL)}">${esc(DATA_URL.split("/").pop())}</a>`;
+    readHash(); route();
+  }catch(e){
+    console.error(e);
+    $("#resultsTitle").textContent="The catalogue could not be loaded";
+    $("#output").innerHTML=`<div class="error"><p>${esc(e.message)}</p><p>Check that the data file exists in the repository at the path set in <code>DATA_URL</code> near the end of <code>index.html</code>. Browsers do not let a page opened directly from a computer folder load files, so view it through GitHub Pages or a local web server.</p></div>`;
+  }
+}
+function applySiteText(){
+  document.querySelectorAll("#uniName,#footUni").forEach(e=>e.textContent=SITE.university);
+  document.querySelectorAll("#deptName,#footDept").forEach(e=>e.textContent=SITE.department);
+  if(SITE.logo){ const img=document.createElement("img"); img.src=SITE.logo; img.alt=SITE.university; $("#identity").prepend(img); $("#uniName").classList.add("visually-hidden"); }
+}
+function prep(o){
+  o._topics=[o.primary_topic,...split(o.secondary_topics)].filter(t=>t&&t!=="Not classified");
+  o._fy=o.first_available_year?+o.first_available_year:null;
+  o._ly=o.last_available_year?+o.last_available_year:null;
+  o._q=o.quality_score?+o.quality_score:null;
+  o._t=o.teaching_suitability_score?+o.teaching_suitability_score:null;
+  o._rank=LEVEL_RANK[o.resource_level]??9;
+  o._name=norm(o.resource_name+" "+o.name_original);
+  o._inst=norm(o.institution+" "+o.institution_acronym);
+  o._place=norm(o.country+" "+o.country_code+" "+o.geographic_coverage+" "+o.local_unit_name);
+  o._all=o._name+" "+o._inst+" "+o._place+" "+norm([o.resource_type,o.description,o.primary_topic,o.secondary_topics,o.content_tags,
+    o.unit_of_observation,o.geographic_granularity,o.geographic_identifiers,o.data_formats,o.access_methods,o.api_scope,o.recommended_methods,o.resource_id,o.region].join(" "));
+}
+function index(){
+  for(const o of DATA){
+    BY_ID.set(o.resource_id,o);
+    if(o.parent_resource_id){(CHILDREN.get(o.parent_resource_id)||CHILDREN.set(o.parent_resource_id,[]).get(o.parent_resource_id)).push(o);}
+    if(o.institution_id){(BY_INST.get(o.institution_id)||BY_INST.set(o.institution_id,[]).get(o.institution_id)).push(o);}
+    let m=COUNTRY_META.get(o.country_code);
+    if(!m){m={code:o.country_code,name:o.country,region:o.region,n:0,lv:{}};COUNTRY_META.set(o.country_code,m);}
+    m.n++;m.lv[o.resource_level]=(m.lv[o.resource_level]||0)+1;
+  }
+}
+
+/* ---------------- filtering ---------------- */
+const toks=()=>norm(S.q).split(/[\s,]+/).filter(Boolean);
+function scoreOf(o,t){
+  let s=0;for(const w of t){if(!o._all.includes(w))return -1;if(o._name.includes(w))s+=6;if(o._inst.includes(w))s+=4;if(o._place.includes(w))s+=3;s+=1;}
+  if(t.length>1&&o._name.includes(t.join(" ")))s+=8;return s+(3-Math.min(o._rank,3))*1.5;
+}
+const vals=(o,k,multi)=>multi?split(o[k]):(o[k]?[o[k]]:[]);
+// dimension tests: each returns true when the record passes that dimension
+const DIMS={
+  country:o=>!S.country||o.country_code===S.country,
+  region:o=>!S.region||o.region===S.region,
+  kind:o=>(!S.level||o.resource_level===S.level)&&(!S.type||o.resource_type===S.type),
+  topic:o=>!S.topic||o._topics.includes(S.topic),
+  inst:o=>!S.inst||o.institution_id===S.inst||o.parent_resource_id===S.inst
+};
+function refinePass(o,k){const v=S.refine[k];if(!v)return true;const f=REFINE.find(r=>r.key===k);return vals(o,k,f.multi).includes(v);}
+function compute(){
+  const t=toks();
+  const dimKeys=["inst","country","region","kind","topic",...REFINE.map(r=>"r:"+r.key)];
+  const test=k=>k.startsWith("r:")?(o=>refinePass(o,k.slice(2))):DIMS[k];
+  const active=dimKeys.filter(k=>k.startsWith("r:")?!!S.refine[k.slice(2)]:(k==="kind"?(S.level||S.type):S[k]));
+  const C={country:new Map(),region:new Map(),kind:new Map(),level:new Map(),topic:new Map()};REFINE.forEach(r=>C["r:"+r.key]=new Map());
+  const out=[];
+  const add=(m,k)=>m.set(k,(m.get(k)||0)+1);
+  for(const o of DATA){
+    if(t.length){const sc=scoreOf(o,t);if(sc<0)continue;o._score=sc;}else o._score=0;
+    let fails=0,fk=null;
+    for(const k of active){if(!test(k)(o)){fails++;fk=k;if(fails>1)break;}}
+    if(fails>1)continue;
+    const cnt=k=>fails===0||fk===k;
+    if(fails===0||fk==="country"||fk==="region"){add(C.country,o.country_code);add(C.region,o.region);}
+    if(cnt("kind")){add(C.kind,o.resource_level+"\u0001"+o.resource_type);add(C.level,o.resource_level);}
+    if(cnt("topic")) for(const tp of o._topics) add(C.topic,tp);
+    for(const r of REFINE) if(cnt("r:"+r.key)) for(const v of vals(o,r.key,r.multi)) add(C["r:"+r.key],v);
+    if(fails===0) out.push(o);
+  }
+  sortList(out,t.length>0);
+  RESULTS=out;return C;
+}
+function sortList(a,hasQ){
+  const nm=(x,y)=>x.resource_name.localeCompare(y.resource_name);
+  const f={relevance:(x,y)=>hasQ?(y._score-x._score)||(x._rank-y._rank)||nm(x,y):(x._rank-y._rank)||((y._t??-1)-(x._t??-1))||nm(x,y),
+    name:nm,country:(x,y)=>x.country.localeCompare(y.country)||(x._rank-y._rank)||nm(x,y),
+    recent:(x,y)=>((y._ly??-1)-(x._ly??-1))||(x._rank-y._rank)||nm(x,y),
+    teaching:(x,y)=>((y._t??-1)-(x._t??-1))||(x._rank-y._rank)||nm(x,y),
+    quality:(x,y)=>((y._q??-1)-(x._q??-1))||(x._rank-y._rank)||nm(x,y)}[S.sort];
+  a.sort(f);
+  if(S.display==="table"&&S.tsort){const k=S.tsort,d=S.tdir;a.sort((x,y)=>{const p=x[k]??"",q=y[k]??"";const np=+p,nq=+q;
+    if(p!==""&&q!==""&&!isNaN(np)&&!isNaN(nq))return (np-nq)*d;return String(p).localeCompare(String(q))*d||nm(x,y);});}
+}
+
+/* ---------------- rendering: explore ---------------- */
+function renderExplore(){
+  const C=compute();
+  renderCountryMenu(C); renderTypeMenu(C); renderTopicMenu(C); renderRefine(C);
+  renderHeading(); renderProfile(); renderOutput();
+  if(S.id&&BY_ID.has(S.id)) renderDetail(BY_ID.get(S.id)); else closeDetail(true);
+}
+function renderCountryMenu(C){
+  const f=norm($("#countryFilter").value);
+  const groups=new Map();
+  for(const m of COUNTRY_META.values()){
+    if(f&&!norm(m.name).includes(f)&&!norm(m.code).includes(f))continue;
+    const g=m.region||"Unknown";(groups.get(g)||groups.set(g,[]).get(g)).push(m);
+  }
+  const order=[...groups.keys()].sort((a,b)=>(a==="Multinational")-(b==="Multinational")||(a==="Unknown")-(b==="Unknown")||a.localeCompare(b));
+  let h=`<button type="button" class="item all" data-country="" aria-pressed="${!S.country&&!S.region}"><span>All countries</span><span class="n">${nf(sumMap(C.country))}</span></button>`;
+  for(const g of order){
+    const list=groups.get(g).sort((a,b)=>a.name.localeCompare(b.name));
+    h+=`<div class="group" role="button" tabindex="0" data-region="${esc(g)}" aria-pressed="${S.region===g&&!S.country}"><span>${esc(g)}</span><span>${nf(C.region.get(g)||0)}</span></div>`;
+    h+=list.map(m=>{const n=C.country.get(m.code)||0;return `<button type="button" class="item ${n?"":"zero"}" data-country="${esc(m.code)}" aria-pressed="${S.country===m.code}"><span>${esc(m.name)}</span><span class="n">${nf(n)}</span></button>`;}).join("");
+  }
+  const el=$("#countryList"),st=el.scrollTop;el.innerHTML=h||`<p class="item">No match</p>`;el.scrollTop=st;
+}
+const sumMap=m=>{let s=0;for(const v of m.values())s+=v;return s;};
+function renderTypeMenu(C){
+  let h=`<button type="button" class="item all" data-level="" data-type="" aria-pressed="${!S.level&&!S.type}"><span>All types</span><span class="n">${nf(sumMap(C.level))}</span></button>`;
+  for(const L of LEVELS){
+    const types=[...C.kind.entries()].filter(([k])=>k.startsWith(L+"\u0001")).map(([k,n])=>[k.split("\u0001")[1],n]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    const allTypes=new Set(DATA.filter(o=>o.resource_level===L).map(o=>o.resource_type));
+    for(const t of allTypes) if(!types.some(x=>x[0]===t)) types.push([t,0]);
+    h+=`<div class="group" role="button" tabindex="0" data-level="${L}" aria-pressed="${S.level===L&&!S.type}"><span>${esc(LEVEL_NAME[L])}</span><span>${nf(C.level.get(L)||0)}</span></div>`;
+    h+=types.map(([t,n])=>`<button type="button" class="item ${n?"":"zero"}" data-level="${L}" data-type="${esc(t)}" aria-pressed="${S.type===t}"><span>${esc(t)}</span><span class="n">${nf(n)}</span></button>`).join("");
+  }
+  const el=$("#typeList"),st=el.scrollTop;el.innerHTML=h;el.scrollTop=st;
+}
+function renderTopicMenu(C){
+  const list=[...C.topic.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  if(S.topic&&!C.topic.has(S.topic))list.unshift([S.topic,0]);
+  const el=$("#topicList"),st=el.scrollTop;
+  el.innerHTML=`<button type="button" class="item all" data-topic="" aria-pressed="${!S.topic}"><span>All topics</span><span class="n"></span></button>`+
+    list.map(([t,n])=>`<button type="button" class="item ${n?"":"zero"}" data-topic="${esc(t)}" aria-pressed="${S.topic===t}"><span>${esc(t)}</span><span class="n">${nf(n)}</span></button>`).join("");
+  el.scrollTop=st;
+}
+function renderRefine(C){
+  $("#refine").innerHTML=REFINE.map(r=>{
+    const m=C["r:"+r.key];const cur=S.refine[r.key]||"";
+    const opts=[...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    if(cur&&!m.has(cur))opts.unshift([cur,0]);
+    if(!opts.length&&!cur)return "";
+    return `<div><label for="rf-${r.key}">${esc(r.label)}</label><select id="rf-${r.key}" data-refine="${r.key}" class="${cur?"on":""}"><option value="">Any</option>${opts.map(([v,n])=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(v)} (${nf(n)})</option>`).join("")}</select></div>`;
+  }).join("")+(Object.keys(S.refine).length?`<div class="actions"><button type="button" class="linklike" id="clearRefine">Clear these filters</button></div>`:"");
+}
+function renderHeading(){
+  const parts=[];
+  if(S.country){const m=COUNTRY_META.get(S.country);parts.push(m?m.name:S.country);}
+  else if(S.region)parts.push(S.region);
+  if(S.type)parts.push(S.type);else if(S.level)parts.push(LEVEL_NAME[S.level]);
+  if(S.topic)parts.push(S.topic);
+  if(S.inst&&BY_ID.has(S.inst))parts.unshift(BY_ID.get(S.inst).resource_name);
+  const title=parts.length?parts.join(" · "):(S.q?"Search results":"All resources");
+  $("#resultsTitle").innerHTML=`${esc(title)}<small>${plural(RESULTS.length,"entry","entries")}${S.q?` for “${esc(S.q)}”`:""}</small>`;
+  const crumbs=[`<button type="button" data-clearall>All resources</button>`];
+  if(S.q)crumbs.push(`search “${esc(S.q)}” <button type="button" data-unset="q" aria-label="Remove search">(remove)</button>`);
+  for(const [k,label] of [["inst",S.inst&&BY_ID.has(S.inst)&&("linked to "+BY_ID.get(S.inst).resource_name)],["region",S.region],["country",S.country&&(COUNTRY_META.get(S.country)||{}).name],["level",S.level&&LEVEL_NAME[S.level]],["type",S.type],["topic",S.topic]])
+    if(label)crumbs.push(`${esc(label)} <button type="button" data-unset="${k}" aria-label="Remove ${esc(label)}">(remove)</button>`);
+  for(const [k,v] of Object.entries(S.refine))crumbs.push(`${esc(v)} <button type="button" data-unrefine="${esc(k)}" aria-label="Remove ${esc(v)}">(remove)</button>`);
+  $("#trail").innerHTML=crumbs.length>1?crumbs.join(" › "):"";
+  const nRep=RESULTS.filter(o=>o.resource_level==="Repository").length;
+  $("#caveat").textContent=nRep?`${nf(nRep)} of these entries are portals listed in public registries; their access conditions are as reported by the registry and have not been tested.`:"";
+}
+function renderProfile(){
+  if(!S.country||S.q){$("#profile").innerHTML="";return;}
+  const all=DATA.filter(o=>o.country_code===S.country);if(!all.length){$("#profile").innerHTML="";return;}
+  const m=COUNTRY_META.get(S.country);
+  const nso=all.filter(o=>o.resource_type==="National statistical office"||o.resource_type==="National mapping agency"||o.resource_type==="Central bank");
+  const portals=all.filter(o=>o.resource_type==="National open data portal"||o.resource_type==="Microdata catalogue"||o.resource_type==="Census data portal").slice(0,6);
+  const ds=all.filter(o=>o.resource_level==="Dataset"||o.resource_level==="API");
+  const li=o=>`<li><a href="#" data-open="${esc(o.resource_id)}">${esc(o.resource_name)}</a><br><span class="muted">${esc(o.resource_type)}</span></li>`;
+  $("#profile").innerHTML=`<div class="profile">
+    <div><h3>${esc(m.name)}</h3><p class="count-line"><b>${nf(all.length)}</b>entries in ${esc(m.region)}</p>
+      <p class="muted">${LEVELS.filter(l=>m.lv[l]).map(l=>`${nf(m.lv[l])} ${LEVEL_NAME[l].toLowerCase()}`).join(" · ")}</p></div>
+    <div><h3>Official producers</h3>${nso.length?`<ul>${nso.map(li).join("")}</ul>`:`<p class="muted">None recorded.</p>`}</div>
+    <div><h3>Main national portals</h3>${portals.length?`<ul>${portals.map(li).join("")}</ul>`:`<p class="muted">None classified as national.</p>`}</div>
+    <div><h3>Researched datasets and APIs</h3>${ds.length?`<ul>${ds.slice(0,6).map(li).join("")}</ul>${ds.length>6?`<button type="button" class="linklike" data-setlevel="Dataset">All ${nf(ds.length)}</button>`:""}`:`<p class="muted">None researched yet for this country. That does not mean no data exist.</p>`}</div></div>`;
+}
+function hl(text,t){
+  let h=esc(text);if(!t.length)return h;const n=norm(text);if(n.length!==text.length)return h;
+  const marks=[];for(const w of t){let i=n.indexOf(w);while(i>-1){marks.push([i,i+w.length]);i=n.indexOf(w,i+w.length);}}
+  if(!marks.length)return h;marks.sort((a,b)=>a[0]-b[0]);let o="",last=0;
+  for(const[a,b]of marks){if(a<last)continue;o+=esc(text.slice(last,a))+"<mark>"+esc(text.slice(a,b))+"</mark>";last=b;}
+  return o+esc(text.slice(last));
+}
+const years=o=>o._fy&&o._ly?(o._fy===o._ly?`${o._fy}`:`${o._fy}–${o._ly}`):(o._fy?`from ${o._fy}`:"");
+const accClass=a=>a==="Open access"?"acc-open":(/Approval|Restricted|Paid|Unavailable/.test(a)?"acc-closed":"");
+function renderOutput(){
+  const t=toks();const rows=RESULTS.slice(0,S.shown);
+  if(!RESULTS.length){$("#output").innerHTML=`<div class="nothing"><h3>Nothing matches this selection</h3><p>Remove a filter from the line above the title, or <button type="button" class="linklike" data-clearall>start again</button>.</p></div>`;return;}
+  let h;
+  if(S.display==="list"){
+    h=`<ul class="result-list">${rows.map(o=>{
+      const facts=[];const y=years(o);if(y)facts.push(y);
+      if(o.resource_level==="Dataset"&&o.geographic_granularity&&!/^Not /.test(o.geographic_granularity))facts.push("smallest unit: "+o.geographic_granularity.toLowerCase());
+      if(o._t!=null)facts.push(`teaching ${o._t}/100`);
+      if(o.api_scope&&o.api_scope!=="None recorded")facts.push("API: "+o.api_scope.toLowerCase());
+      const tags=split(o.content_tags);if(tags.length)facts.push(tags.join(", ").toLowerCase());
+      return `<li class="result ${S.id===o.resource_id?"active":""}">
+        <div><p class="kind">${esc(o.resource_type)}</p>
+          <h3><a href="#" data-open="${esc(o.resource_id)}">${hl(o.resource_name,t)}</a></h3>
+          ${o.name_original?`<p class="orig">${hl(o.name_original,t)}</p>`:""}
+          <p class="by">${esc(o.institution)}${o.institution_acronym&&!o.institution.includes(o.institution_acronym)?` (${esc(o.institution_acronym)})`:""} — ${esc(o.country)}</p>
+          <p class="desc">${esc(o.description)}</p>
+          ${facts.length?`<p class="facts">${esc(facts.join(" · "))}</p>`:""}</div>
+        <div class="side"><dl><dt>Access</dt><dd class="${accClass(o.access_type)}">${esc(o.access_type)}</dd><dt>Evidence</dt><dd>${esc(o.verification_status)}</dd></dl>
+          ${safeUrl(o.website_url)?`<a class="button small secondary" href="${esc(o.website_url)}" target="_blank" rel="noopener noreferrer">Visit website<span class="visually-hidden"> (opens in a new tab)</span></a>`:""}</div></li>`;}).join("")}</ul>`;
+  } else {
+    const cols=[["resource_name","Name"],["resource_type","Type"],["institution","Institution"],["country","Country"],["first_available_year","From"],["last_available_year","To"],["access_type","Access"],["verification_status","Evidence"]];
+    h=`<div class="table-wrap"><table class="grid"><thead><tr>${cols.map(([k,l])=>`<th scope="col" data-tsort="${k}" aria-sort="${S.tsort===k?(S.tdir>0?"ascending":"descending"):"none"}">${l}</th>`).join("")}</tr></thead><tbody>
+      ${rows.map(o=>`<tr data-row="${esc(o.resource_id)}" class="${S.id===o.resource_id?"active":""}"><td class="name"><a href="#" data-open="${esc(o.resource_id)}">${hl(o.resource_name,t)}</a></td><td>${esc(o.resource_type)}</td><td>${esc(o.institution)}</td><td>${esc(o.country)}</td><td class="num">${esc(o.first_available_year)}</td><td class="num">${esc(o.last_available_year)}</td><td>${esc(o.access_type)}</td><td>${esc(o.verification_status)}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  }
+  if(RESULTS.length>S.shown)h+=`<div class="more-row"><button type="button" class="button secondary" id="showMore">Show ${nf(Math.min(PAGE_STEP,RESULTS.length-S.shown))} more</button><p class="caveat">Showing ${nf(S.shown)} of ${nf(RESULTS.length)}</p></div>`;
+  $("#output").innerHTML=h;
+}
+
+/* ---------------- detail ---------------- */
+function fieldValue(o,k){
+  const v=o[k];if(v===""||v==null)return "";
+  if(URL_FIELDS.has(k)){const u=safeUrl(v);return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:esc(v);}
+  if(k==="parent_resource_id"||k==="institution_id"||k==="linkable_dataset_ids")
+    return split(v).map(id=>BY_ID.has(id)?`<a href="#" data-open="${esc(id)}">${esc(BY_ID.get(id).resource_name)}</a>`:esc(id)).join("<br>");
+  if(k==="quality_score"||k==="teaching_suitability_score")return `${esc(v)} / 100`;
+  if(k==="quality_assessment_coverage")return `${esc(v)}%`;
+  if(MULTI.has(k))return esc(split(v).join(", "));
+  if(k==="limitations"||k==="verification_scope")return `<div class="note">${esc(v).replace(/; /g,";<br>")}</div>`;
+  return esc(v);
+}
+function renderDetail(o){
+  const d=$("#detail");d.hidden=false;$("#explorer").classList.add("with-detail");
+  const links=[];
+  if(safeUrl(o.website_url))links.push(`<a class="button gold small" href="${esc(o.website_url)}" target="_blank" rel="noopener noreferrer">Visit website</a>`);
+  if(safeUrl(o.download_url))links.push(`<a class="button small" href="${esc(o.download_url)}" target="_blank" rel="noopener noreferrer">Download</a>`);
+  if(safeUrl(o.api_url))links.push(`<a class="button small secondary" href="${esc(o.api_url)}" target="_blank" rel="noopener noreferrer">API endpoint</a>`);
+  const secs=SECTIONS.map(([title,keys])=>{const rows=keys.filter(k=>COLS.includes(k)&&o[k]).map(k=>`<dt>${esc(LABELS[k]||k)}</dt><dd>${fieldValue(o,k)}</dd>`).join("");return rows?`<section><h3>${title}</h3><dl>${rows}</dl></section>`:"";}).join("");
+  const kids=(CHILDREN.get(o.resource_id)||[]);
+  const sib=o.resource_level==="Institution"?(BY_INST.get(o.resource_id)||[]).filter(x=>x.resource_id!==o.resource_id&&x.parent_resource_id!==o.resource_id):[];
+  const rel=[...kids,...sib].sort((a,b)=>(a._rank-b._rank)||a.resource_name.localeCompare(b.resource_name));
+  const relH=rel.length?`<section><h3>Linked entries (${nf(rel.length)})</h3><ul class="related">${rel.slice(0,25).map(x=>`<li><a href="#" data-open="${esc(x.resource_id)}">${esc(x.resource_name)}</a><br><span>${esc(x.resource_type)}</span></li>`).join("")}</ul>${rel.length>25?`<p><button type="button" class="linklike" data-instfilter="${esc(o.resource_id)}">See all ${nf(rel.length)}</button></p>`:""}</section>`:"";
+  $("#detailInner").innerHTML=`<button type="button" class="close" id="closeDetail">Close</button>
+    <p class="kind">${esc(LEVEL_SINGULAR[o.resource_level]||o.resource_level)} · ${esc(o.resource_type)}</p>
+    <h2 id="detailTitle">${esc(o.resource_name)}</h2>${o.name_original?`<p class="orig">${esc(o.name_original)}</p>`:""}
+    <p class="by">${esc(o.institution)} — ${esc(o.country)}</p>
+    <div class="links">${links.join("")}</div>
+    <p>${esc(o.description)}</p>${secs}${relH}`;
+  $("#detailInner").scrollTop=0;
+}
+function closeDetail(silent){ $("#detail").hidden=true;$("#explorer").classList.remove("with-detail"); if(!silent){S.id=null;writeHash();renderOutput();} }
+
+/* ---------------- directory pages ---------------- */
+function renderCountries(){
+  const f=norm($("#dirFilter").value),onlyDs=$("#dirOnlyDs").checked;const groups=new Map();
+  for(const m of COUNTRY_META.values()){if(f&&!norm(m.name).includes(f))continue;if(onlyDs&&!m.lv.Dataset)continue;(groups.get(m.region)||groups.set(m.region,[]).get(m.region)).push(m);}
+  const order=[...groups.keys()].sort((a,b)=>(a==="Multinational")-(b==="Multinational")||(a==="Unknown")-(b==="Unknown")||a.localeCompare(b));
+  $("#directory").innerHTML=order.map(g=>`<div class="region-block"><h3>${esc(g)}</h3><ul>${groups.get(g).sort((a,b)=>a.name.localeCompare(b.name)).map(m=>
+    `<li><a href="#view=explore&country=${encodeURIComponent(m.code)}">${esc(m.name)}</a><span>${nf(m.n)}${m.lv.Dataset?` · ${m.lv.Dataset} researched`:""}</span></li>`).join("")}</ul></div>`).join("")||`<p class="nothing">No country matches.</p>`;
+}
+function renderTypes(){
+  const by={};for(const o of DATA){(by[o.resource_level]||(by[o.resource_level]={}))[o.resource_type]=(by[o.resource_level][o.resource_type]||0)+1;}
+  $("#typesGrid").innerHTML=LEVELS.map(L=>{const t=Object.entries(by[L]||{}).sort((a,b)=>b[1]-a[1]);const tot=t.reduce((s,x)=>s+x[1],0);
+    return `<section><h3>${esc(LEVEL_NAME[L])}</h3><p class="lead">${esc(LEVEL_LEAD[L])} <a href="#view=explore&level=${L}">All ${nf(tot)}</a></p><table><tbody>${t.map(([k,n])=>
+      `<tr><td><a href="#view=explore&level=${L}&type=${encodeURIComponent(k)}">${esc(k)}</a>${TYPE_NOTES[k]?`<small>${esc(TYPE_NOTES[k])}</small>`:""}</td><td>${nf(n)}</td></tr>`).join("")}</tbody></table></section>`;}).join("");
+}
+function renderAbout(){
+  const lc={};for(const o of DATA)lc[o.resource_level]=(lc[o.resource_level]||0)+1;
+  const countries=[...COUNTRY_META.keys()].filter(c=>!c.startsWith("REGION-")).length;
+  $("#aboutText").innerHTML=`
+  <p>The Global Public Data Explorer brings together ${nf(DATA.length)} entries: ${nf(lc.Institution||0)} institutions, ${nf(lc.Repository||0)} portals and repositories, ${nf(lc.Dataset||0)} individually researched datasets and ${nf(lc.API||0)} statistical data APIs, covering ${nf(countries)} countries and territories. It is built from the Global Open Data Catalogue (Stage 8), a relational research database.</p>
+  <p>It shows <em>where</em> data can be found. It is not a complete inventory of every dataset in the world. The researched datasets are concentrated in Ecuador and Latin America, so a country with no researched datasets here may still publish plenty of data.</p>
+  <h3>How to read an entry</h3>
+  <table><tbody>
+  <tr><th>Access conditions</th><td>“Open access” means an official source documents open access. “Open access (reported, not verified)” means only a registry or directory says so. The other values are registration, API key, approval, paid, restricted, mixed or unknown.</td></tr>
+  <tr><th>API returns</th><td>What the recorded API is designed to return: underlying data, catalogue metadata, geospatial services or a mix. This is judged from the documented protocol, not from a live test.</td></tr>
+  <tr><th>Verification evidence</th><td>The strongest evidence in the sources, for example “Registry-listed (not tested)”, “Landing page observed” or “Metadata API response observed”. No data file has been downloaded or checked for any entry.</td></tr>
+  <tr><th>Quality score</th><td>A 0–100 score from a review of the documentation, covering researched datasets only. It is not an empirical test of the data.</td></tr>
+  <tr><th>Teaching score</th><td>A 0–100 rating of suitability for university teaching, scored separately from quality. “Suitable methods” lists the methods rated 4 or more on a 0–5 scale.</td></tr>
+  </tbody></table>
+  <h3>Updating this page</h3>
+  <p>The page reads the file set in <code>DATA_URL</code> near the end of <code>index.html</code> (now <code>${esc(DATA_URL)}</code>). To publish new data, replace that file in the repository or point <code>DATA_URL</code> to a new one. The file must keep the column names of <code>Global_Public_Data_Explorer.csv</code>.</p>
+  <h3>Attribution</h3>
+  <p>Most portal records come from the Common Data Index dataportals-registry (CC BY 4.0). Dataset licences belong to each publisher, and being publicly visible does not mean data may be reused.</p>`;
+}
+
+/* ---------------- routing & hash ---------------- */
+function writeHash(){
+  const p=new URLSearchParams();if(S.view!=="explore")p.set("view",S.view);
+  if(S.view==="explore"){
+    for(const k of ["q","inst","country","region","level","type","topic"])if(S[k])p.set(k,S[k]);
+    for(const [k,v] of Object.entries(S.refine))p.set("r."+k,v);
+    if(S.sort!=="relevance")p.set("sort",S.sort);if(S.display!=="list")p.set("display",S.display);if(S.id)p.set("id",S.id);
+  }
+  const h=p.toString();const target=h?"#"+h:location.pathname+location.search;
+  if(("#"+h)!==location.hash)history.replaceState(null,"",target);
+}
+function readHash(){
+  const p=new URLSearchParams(location.hash.slice(1));
+  S.view=p.get("view")||"explore";
+  for(const k of ["q","inst","country","region","level","type","topic","id"])S[k]=p.get(k)||null;
+  S.q=S.q||"";S.refine={};for(const [k,v] of p.entries())if(k.startsWith("r."))S.refine[k.slice(2)]=v;
+  S.sort=p.get("sort")||"relevance";S.display=p.get("display")||"list";S.shown=PAGE_STEP;
+  $("#q").value=S.q;$("#sort").value=S.sort;
+  document.querySelectorAll("[data-display]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.display===S.display));
+}
+function route(){
+  for(const v of ["explore","countries","types","about"])$("#view-"+v).hidden=(S.view!==v);
+  document.querySelectorAll(".primary-nav a").forEach(a=>{
+    const cur=(a.dataset.view==="datasets"&&S.view==="explore"&&S.level==="Dataset"&&!S.type)||(a.dataset.view===S.view&&!(a.dataset.view==="explore"&&S.level==="Dataset"&&!S.type));
+    if(cur)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+  if(!DATA.length)return;
+  if(S.view==="explore")renderExplore();else if(S.view==="countries")renderCountries();else if(S.view==="types")renderTypes();else renderAbout();
+  writeHash();
+}
+function update(){S.shown=PAGE_STEP;renderExplore();writeHash();}
+
+/* ---------------- events ---------------- */
+window.addEventListener("hashchange",()=>{readHash();route();});
+$("#searchForm").addEventListener("submit",e=>{e.preventDefault();S.q=$("#q").value.trim();S.view="explore";S.id=null;route();S.shown=PAGE_STEP;$("#resultsTitle").focus();});
+let qt;$("#q").addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(()=>{if(S.view!=="explore")return;S.q=$("#q").value.trim();update();},300);});
+$("#countryFilter").addEventListener("input",()=>{const C=compute();renderCountryMenu(C);});
+$("#dirFilter").addEventListener("input",renderCountries);$("#dirOnlyDs").addEventListener("change",renderCountries);
+$("#sort").addEventListener("change",e=>{S.sort=e.target.value;S.tsort=null;update();});
+$("#browseToggle").addEventListener("click",e=>{const b=$("#browse");const o=!b.classList.contains("open");b.classList.toggle("open",o);e.currentTarget.setAttribute("aria-expanded",o);});
+$("#download").addEventListener("click",()=>{
+  const cols=COLS.filter(c=>!c.startsWith("_"));const q=v=>{const s=String(v??"");return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+  const csv="﻿"+cols.join(",")+"\n"+RESULTS.map(o=>cols.map(c=>q(o[c])).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=`global_public_data_selection_${RESULTS.length}.csv`;document.body.appendChild(a);a.click();a.remove();
+});
+document.addEventListener("click",e=>{
+  const t=e.target;
+  const op=t.closest("[data-open]");if(op){e.preventDefault();S.id=op.dataset.open;if(S.view!=="explore"){S.view="explore";route();}else{renderDetail(BY_ID.get(S.id));renderOutput();writeHash();}$("#detailInner").focus();return;}
+  if(t.closest("#closeDetail")){closeDetail();return;}
+  const c=t.closest("[data-country]");if(c&&t.closest("#countryList")){S.country=c.dataset.country||null;if(!S.country)S.region=null;else S.region=null;update();return;}
+  const g=t.closest("#countryList .group");if(g){S.region=S.region===g.dataset.region&&!S.country?null:g.dataset.region;S.country=null;update();return;}
+  const ty=t.closest("#typeList [data-level]");if(ty){if(ty.classList.contains("group")){S.level=(S.level===ty.dataset.level&&!S.type)?null:ty.dataset.level;S.type=null;}else{S.level=ty.dataset.level||null;S.type=ty.dataset.type||null;}update();return;}
+  const tp=t.closest("[data-topic]");if(tp){S.topic=tp.dataset.topic||null;update();return;}
+  const rs=t.closest("[data-reset]");if(rs){const k=rs.dataset.reset;if(k==="country"){S.country=null;S.region=null;}if(k==="kind"){S.level=null;S.type=null;}if(k==="topic")S.topic=null;update();return;}
+  const un=t.closest("[data-unset]");if(un){const k=un.dataset.unset;if(k==="q"){S.q="";$("#q").value="";}else S[k]=null;if(k==="level")S.type=null;update();return;}
+  const ur=t.closest("[data-unrefine]");if(ur){delete S.refine[ur.dataset.unrefine];update();return;}
+  if(t.closest("[data-clearall]")){Object.assign(S,{q:"",inst:null,country:null,region:null,level:null,type:null,topic:null,refine:{},id:null});$("#q").value="";update();return;}
+  if(t.id==="clearRefine"){S.refine={};update();return;}
+  if(t.id==="showMore"){S.shown+=PAGE_STEP;renderOutput();return;}
+  const dp=t.closest("[data-display]");if(dp){S.display=dp.dataset.display;document.querySelectorAll("[data-display]").forEach(b=>b.setAttribute("aria-pressed",b===dp));renderOutput();writeHash();return;}
+  const th=t.closest("[data-tsort]");if(th){const k=th.dataset.tsort;S.tdir=S.tsort===k?-S.tdir:1;S.tsort=k;sortList(RESULTS,!!S.q);renderOutput();return;}
+  const tr=t.closest("tr[data-row]");if(tr){S.id=tr.dataset.row;renderDetail(BY_ID.get(S.id));renderOutput();writeHash();return;}
+  const sl=t.closest("[data-setlevel]");if(sl){S.level=sl.dataset.setlevel;S.type=null;update();return;}
+  const inf=t.closest("[data-instfilter]");if(inf){S.inst=inf.dataset.instfilter;S.id=null;update();return;}
+});
+document.addEventListener("change",e=>{const s=e.target.closest("[data-refine]");if(s){if(s.value)S.refine[s.dataset.refine]=s.value;else delete S.refine[s.dataset.refine];update();}});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&!$("#detail").hidden)closeDetail();
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("group")){e.preventDefault();e.target.click();}
+});
+
+boot();
+</script>
+</body>
+</html>
