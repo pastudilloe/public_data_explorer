@@ -216,11 +216,18 @@ table.grid td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .types-grid td:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
 .types-grid td a{text-decoration:none;font-weight:700}
 .types-grid td small{display:block;color:var(--mute);font-weight:400}
-.prose{max-width:860px;padding:10px 0 60px}
+.prose{max-width:1180px;padding:10px 0 60px}
+.prose>p,.prose>ul,.prose>h3{max-width:860px}
 .prose h3{font-size:20px;color:var(--black);margin:28px 0 8px}
 .prose table{border-collapse:collapse;font-size:14.5px;width:100%;margin:8px 0}
 .prose td,.prose th{border-bottom:1px solid var(--rule);padding:7px 10px 7px 0;text-align:left;vertical-align:top}
 .prose code{background:var(--tint);padding:1px 4px}
+.prose .table-wrap{margin:8px 0 12px}
+.prose .table-wrap table{min-width:860px;font-size:13.5px}
+.prose thead th{border-bottom:2px solid var(--black);font-size:13px;color:var(--mute);white-space:nowrap}
+.prose tbody th{white-space:nowrap;color:var(--black);padding-right:14px}
+.prose .table-wrap td:nth-child(2){text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
+.prose h3[tabindex]:focus{outline:none}
 
 .loading{padding:60px 0;color:var(--mute)}
 .loading .bar{height:3px;background:var(--rule-soft);margin-top:12px;max-width:420px;overflow:hidden}
@@ -306,12 +313,11 @@ table.grid td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
           <div class="controls">
             <label class="visually-hidden" for="sort">Sort</label>
             <select id="sort">
-              <option value="relevance">Most relevant</option>
-              <option value="name">Name A–Z</option>
-              <option value="country">Country</option>
-              <option value="recent">Latest data year</option>
-              <option value="teaching">Teaching score</option>
-              <option value="quality">Quality score</option>
+              <option value="country">Sort: country A–Z</option>
+              <option value="name">Sort: name A–Z</option>
+              <option value="recent">Sort: latest data year</option>
+              <option value="teaching">Sort: teaching score</option>
+              <option value="quality">Sort: quality score</option>
             </select>
             <span class="seg" role="group" aria-label="Display">
               <button type="button" data-display="list" aria-pressed="true">List</button>
@@ -458,7 +464,7 @@ const TYPE_NOTES = {
 
 /* ---------------- state ---------------- */
 let DATA=[], COLS=[], BY_ID=new Map(), CHILDREN=new Map(), BY_INST=new Map(), COUNTRY_META=new Map();
-const S={view:"explore", inst:null, q:"", country:null, region:null, level:null, type:null, topic:null, refine:{}, sort:"relevance", display:"list", shown:PAGE_STEP, id:null, tsort:null, tdir:1};
+const S={view:"explore", inst:null, q:"", country:null, region:null, level:null, type:null, topic:null, refine:{}, sort:"country", display:"list", shown:PAGE_STEP, id:null, tsort:null, tdir:1};
 let RESULTS=[];
 
 /* ---------------- helpers ---------------- */
@@ -584,11 +590,13 @@ function compute(){
 }
 function sortList(a,hasQ){
   const nm=(x,y)=>x.resource_name.localeCompare(y.resource_name);
-  const f={relevance:(x,y)=>hasQ?(y._score-x._score)||(x._rank-y._rank)||nm(x,y):(x._rank-y._rank)||((y._t??-1)-(x._t??-1))||nm(x,y),
-    name:nm,country:(x,y)=>x.country.localeCompare(y.country)||(x._rank-y._rank)||nm(x,y),
-    recent:(x,y)=>((y._ly??-1)-(x._ly??-1))||(x._rank-y._rank)||nm(x,y),
-    teaching:(x,y)=>((y._t??-1)-(x._t??-1))||(x._rank-y._rank)||nm(x,y),
-    quality:(x,y)=>((y._q??-1)-(x._q??-1))||(x._rank-y._rank)||nm(x,y)}[S.sort];
+  // countries A–Z (ignoring accents), then multinational records, then unknown; within a country: datasets, APIs, institutions, portals
+  const cg=o=>o.country_code==="REGION-UNK"?2:(o.country_code.startsWith("REGION-")?1:0);
+  const byCountry=(x,y)=>(cg(x)-cg(y))||x.country.localeCompare(y.country,"en",{sensitivity:"base"})||(x._rank-y._rank)||nm(x,y);
+  const f={name:nm,country:byCountry,
+    recent:(x,y)=>((y._ly??-1)-(x._ly??-1))||byCountry(x,y),
+    teaching:(x,y)=>((y._t??-1)-(x._t??-1))||byCountry(x,y),
+    quality:(x,y)=>((y._q??-1)-(x._q??-1))||byCountry(x,y)}[S.sort]||byCountry;
   a.sort(f);
   if(S.display==="table"&&S.tsort){const k=S.tsort,d=S.tdir;a.sort((x,y)=>{const p=x[k]??"",q=y[k]??"";const np=+p,nq=+q;
     if(p!==""&&q!==""&&!isNaN(np)&&!isNaN(nq))return (np-nq)*d;return String(p).localeCompare(String(q))*d||nm(x,y);});}
@@ -724,7 +732,9 @@ function fieldValue(o,k){
   if(URL_FIELDS.has(k)){const u=safeUrl(v);return u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`:esc(v);}
   if(k==="parent_resource_id"||k==="institution_id"||k==="linkable_dataset_ids")
     return split(v).map(id=>BY_ID.has(id)?`<a href="#" data-open="${esc(id)}">${esc(BY_ID.get(id).resource_name)}</a>`:esc(id)).join("<br>");
-  if(k==="quality_score"||k==="teaching_suitability_score")return `${esc(v)} / 100`;
+  if(k==="quality_score")return `${esc(v)} / 100 · <a href="#view=about&to=quality-score">how this is scored</a>`;
+  if(k==="teaching_suitability_score")return `${esc(v)} / 100 · <a href="#view=about&to=teaching-score">how this is scored</a>`;
+  if(k==="recommended_methods")return `${esc(split(v).join(", "))}${v!=="Not assessed"?` · <a href="#view=about&to=methods">criteria</a>`:""}`;
   if(k==="quality_assessment_coverage")return `${esc(v)}%`;
   if(MULTI.has(k))return esc(split(v).join(", "));
   if(k==="limitations"||k==="verification_scope")return `<div class="note">${esc(v).replace(/; /g,";<br>")}</div>`;
@@ -776,32 +786,104 @@ function renderAbout(){
   <tr><th>Access conditions</th><td>“Open access” means an official source documents open access. “Open access (reported, not verified)” means only a registry or directory says so. The other values are registration, API key, approval, paid, restricted, mixed or unknown.</td></tr>
   <tr><th>API returns</th><td>What the recorded API is designed to return: underlying data, catalogue metadata, geospatial services or a mix. This is judged from the documented protocol, not from a live test.</td></tr>
   <tr><th>Verification evidence</th><td>The strongest evidence in the sources, for example “Registry-listed (not tested)”, “Landing page observed” or “Metadata API response observed”. No data file has been downloaded or checked for any entry.</td></tr>
-  <tr><th>Quality score</th><td>A 0–100 score from a review of the documentation, covering researched datasets only. It is not an empirical test of the data.</td></tr>
-  <tr><th>Teaching score</th><td>A 0–100 rating of suitability for university teaching, scored separately from quality. “Suitable methods” lists the methods rated 4 or more on a 0–5 scale.</td></tr>
+  <tr><th>Quality score</th><td>How good the data source is, judged from its documentation (0–100). Researched datasets only. <a href="#view=about&to=quality-score">Full criteria below.</a></td></tr>
+  <tr><th>Teaching score</th><td>How useful the dataset is for university teaching (0–100), scored separately from quality. <a href="#view=about&to=teaching-score">Full criteria below.</a></td></tr>
   </tbody></table>
+  ${SCORE_METHOD_HTML}
   <h3>Updating this page</h3>
   <p>The page reads the file set in <code>DATA_URL</code> near the end of <code>index.html</code> (now <code>${esc(DATA_URL)}</code>). To publish new data, replace that file in the repository or point <code>DATA_URL</code> to a new one. The file must keep the column names of <code>Global_Public_Data_Explorer.csv</code>.</p>
   <h3>Attribution</h3>
   <p>Most portal records come from the Common Data Index dataportals-registry (CC BY 4.0). Dataset licences belong to each publisher, and being publicly visible does not mean data may be reused.</p>`;
 }
 
+
+const SCORE_METHOD_HTML = `
+  <h3 id="quality-score" tabindex="-1">Quality score: what it measures and how it is calculated</h3>
+  <p>The quality score says how good a dataset is as a source of evidence. It was given only to the 66 individually researched datasets. Portals, institutions and APIs have no quality score, and a dataset's score never passes up to its publisher or portal.</p>
+  <p>Each dataset is rated from 0 (worst) to 5 (best) on ten dimensions. Each dimension has a fixed weight, and the weights add up to 100:</p>
+  <div class="table-wrap"><table>
+  <thead><tr><th>Dimension</th><th>Weight</th><th>5 (best)</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr></thead><tbody>
+  <tr><th>Institutional credibility</th><td>10</td><td>Primary national statistics office or agency that publishes its methodology, revision policy and quality reports</td><td>Primary producer that publishes its methodology</td><td>Credible secondary aggregator, or a contested primary source</td><td>Aggregator with partial provenance</td><td>Unclear producer</td><td>Confirmed untraceable</td></tr>
+  <tr><th>Accessibility</th><td>15</td><td>Anonymous bulk download with a stable URL or API</td><td>Free, with minor friction (API key, pagination, bot-blocking)</td><td>Registration or approval needed, still free</td><td>Interactive viewer only, or unstable server</td><td>PDF only, or on request</td><td>Confirmed unavailable</td></tr>
+  <tr><th>Granularity</th><td>15</td><td>Unit records, or block / sector / 1 km grid or finer for the purpose</td><td>Municipality, AGEB or dissemination area, or sample microdata</td><td>First or second administrative level</td><td>National only where finer detail is needed</td><td>Single aggregates</td><td>—</td></tr>
+  <tr><th>Temporal coverage</th><td>10</td><td>Four or more comparable waves, or a long annual series with concordances</td><td>Two or three comparable waves, or eight or more annual years</td><td>Single wave with a documented predecessor</td><td>Single snapshot</td><td>Fragmentary</td><td>—</td></tr>
+  <tr><th>Timeliness</th><td>10</td><td>Latest release no more than 12 months old, or continuous</td><td>No more than 3 years old and maintained</td><td>Latest census round, no updates</td><td>Superseded vintage still served</td><td>More than 10 years old</td><td>Confirmed abandoned</td></tr>
+  <tr><th>Documentation</th><td>10</td><td>DDI or codebook, methodology, versions and geography definitions</td><td>Data dictionary and methodology</td><td>Data dictionary only</td><td>Fragmentary notes</td><td>Variable labels only</td><td>—</td></tr>
+  <tr><th>Machine readability</th><td>10</td><td>Typed Parquet, GeoPackage, CSV or JSON API</td><td>CSV, XLSX or shapefile needing light cleaning</td><td>DBF, SPSS (.sav) or REDATAM export</td><td>Interactive only</td><td>PDF</td><td>—</td></tr>
+  <tr><th>Completeness and consistency</th><td>10</td><td>Published quality indicators show under 2% problems</td><td>Minor documented issues</td><td>Material documented issues (e.g. 2–5% omission, suppressed cells)</td><td>Major documented gaps</td><td>Severe problems</td><td>—</td></tr>
+  <tr><th>Interoperability</th><td>5</td><td>Official geographic codes and international classifications</td><td>Official codes</td><td>Partial codes</td><td>Place names only</td><td>—</td><td>—</td></tr>
+  <tr><th>Licensing</th><td>5</td><td>Explicit open licence (CC0, CC BY, OGL, public domain)</td><td>Open, with share-alike or attribution conditions</td><td>Free-use terms, but not a standard licence</td><td>Restrictive terms</td><td>Unclear</td><td>—</td></tr>
+  </tbody></table></div>
+  <p><b>Formula.</b> Quality score = Σ (dimension score × weight) ÷ Σ (weights of the dimensions actually assessed) × 20. Multiplying by 20 turns the 0–5 scale into 0–100.</p>
+  <p><b>Worked example: Hospital discharges register 2023 (Ecuador), score 86.</b> Its dimension scores were credibility 5, accessibility 4, granularity 5, temporal coverage 5, timeliness 4, documentation 5, machine readability 4, completeness 3, interoperability 4 and licensing 3. Σ(score × weight) = 50 + 60 + 75 + 50 + 40 + 50 + 40 + 30 + 20 + 15 = 430. All ten dimensions were assessed, so the weights sum to 100, and 430 ÷ 100 × 20 = 86.</p>
+  <p><b>Assessment coverage.</b> This is the sum of the weights of the dimensions that could actually be assessed. A dimension without evidence is left out of both the top and the bottom of the formula; it is never counted as 0. So a score with 90% coverage rests on nine dimensions, not ten, and is less complete than one with 100%.</p>
+  <p><b>Type of evidence.</b> The levels are A (data inspected), B (sample or published frequencies), C (documentation) and D (institutional information). Every score in this catalogue rests on levels C and D, with a few partial B ratings. <b>No data file was downloaded or tested for any score.</b> The score therefore says how well-documented, accessible and fit-for-purpose a dataset looks on paper, not that its values are error-free.</p>
+
+  <h3 id="teaching-score" tabindex="-1">Teaching score: what it measures and how it is calculated</h3>
+  <p>The teaching score says how suitable a dataset is for university teaching in data analysis, econometrics, machine learning and GIS. It is a separate assessment from the quality score. A dataset can be high quality but awkward to teach with, for example because access needs approval or the files are very large, and the reverse can also happen.</p>
+  <p>Each dataset is rated from 0 to 5 on thirteen criteria. The weights add up to 100:</p>
+  <div class="table-wrap"><table>
+  <thead><tr><th>Criterion</th><th>Weight</th><th>Rated 5 when…</th><th>Rated 0 when…</th></tr></thead><tbody>
+  <tr><th>Accessibility</th><td>12</td><td>Direct bulk download under an open licence</td><td>Application or approval needed, or viewer only</td></tr>
+  <tr><th>Outcome variables</th><td>12</td><td>At least two confirmed, meaningful target variables to model</td><td>No target variable</td></tr>
+  <tr><th>Documentation</th><td>10</td><td>Official data dictionary with codes</td><td>— (not specified in the rubric)</td></tr>
+  <tr><th>Data quality</th><td>8</td><td>Quality score of 90 or more</td><td>Quality score below 40</td></tr>
+  <tr><th>Integration potential</th><td>8</td><td>Stable join keys to three or more other datasets</td><td>Isolated, cannot be linked</td></tr>
+  <tr><th>Real-world relevance</th><td>8</td><td>Policy-relevant and current</td><td>Obsolete</td></tr>
+  <tr><th>Size and computational fit</th><td>6</td><td>Workable on a laptop (e.g. with DuckDB or Polars)</td><td>Needs a cluster, or trivially small</td></tr>
+  <tr><th>Number of observations</th><td>6</td><td>100,000 units or more</td><td>Fewer than 1,000</td></tr>
+  <tr><th>Number of variables</th><td>6</td><td>50 or more usable variables</td><td>3 or fewer</td></tr>
+  <tr><th>Feature-engineering potential</th><td>6</td><td>Rich codes, dates, text or geometry</td><td>— (not specified in the rubric)</td></tr>
+  <tr><th>Methodological range</th><td>6</td><td>Usable from beginner to research level</td><td>Supports only one method</td></tr>
+  <tr><th>Ethics (inverse risk)</th><td>6</td><td>Aggregated or anonymised, low re-identification risk</td><td>Sensitive individual data</td></tr>
+  <tr><th>Reproducibility</th><td>6</td><td>Versioned files with stable URLs or DOIs</td><td>Unstable host</td></tr>
+  </tbody></table></div>
+  <p><b>Formula.</b> Teaching score = Σ (weight × criterion score ÷ 5), which gives a value from 0 to 100. A dataset rated 5 on every criterion scores 100. Data quality is one criterion among thirteen (8% of the weight), so the teaching score is not a rescaled quality score.</p>
+  <p><b>How sure the score is.</b> A score is firmest when the variables it relies on (for example the outcome variables) were confirmed in the official documentation. It is weaker when it rests only on metadata, and weakest when the data are only available as a viewer or PDF. Where an entry lists variables as <i>PROPOSED</i> in its teaching ideas, check them against the actual file headers before using them in class.</p>
+  <p id="teaching-level"><b>Teaching level.</b></p>
+  <ul>
+    <li><i>Beginner</i>: flat files, descriptive statistics.</li>
+    <li><i>Intermediate</i>: joins, codebooks, regression or machine learning, basic GIS.</li>
+    <li><i>Advanced</i>: survey weights, panels with structural breaks, APIs, spatial econometrics, multi-gigabyte files.</li>
+    <li><i>Research level</i>: record linkage, causal designs, graph machine learning, imagery, data needing approval.</li>
+  </ul>
+  <p>Where a range was given, the upper level is shown.</p>
+
+  <h3 id="methods" tabindex="-1">Suitable methods</h3>
+  <p>Each dataset with a teaching score of 65 or more was also rated from 0 to 5 for twelve families of methods:</p>
+  <ul>
+    <li>exploratory analysis and visualisation;</li>
+    <li>data management and SQL;</li>
+    <li>data engineering;</li>
+    <li>statistical inference;</li>
+    <li>regression and panel econometrics;</li>
+    <li>supervised machine learning;</li>
+    <li>clustering and dimensionality reduction;</li>
+    <li>time-series analysis;</li>
+    <li>spatial analysis and GIS;</li>
+    <li>network analysis;</li>
+    <li>natural language processing;</li>
+    <li>deep learning.</li>
+  </ul>
+  <p>“Suitable methods” lists every family rated <b>4 or 5</b>. Datasets scoring below 65 were not rated for methods and show “Not assessed”. This means no rating was made, not that the dataset is unsuitable.</p>
+`;
 /* ---------------- routing & hash ---------------- */
 function writeHash(){
   const p=new URLSearchParams();if(S.view!=="explore")p.set("view",S.view);
   if(S.view==="explore"){
     for(const k of ["q","inst","country","region","level","type","topic"])if(S[k])p.set(k,S[k]);
     for(const [k,v] of Object.entries(S.refine))p.set("r."+k,v);
-    if(S.sort!=="relevance")p.set("sort",S.sort);if(S.display!=="list")p.set("display",S.display);if(S.id)p.set("id",S.id);
+    if(S.sort!=="country")p.set("sort",S.sort);if(S.display!=="list")p.set("display",S.display);if(S.id)p.set("id",S.id);
   }
   const h=p.toString();const target=h?"#"+h:location.pathname+location.search;
   if(("#"+h)!==location.hash)history.replaceState(null,"",target);
 }
 function readHash(){
   const p=new URLSearchParams(location.hash.slice(1));
-  S.view=p.get("view")||"explore";
+  S.view=p.get("view")||"explore";S.to=p.get("to")||null;
   for(const k of ["q","inst","country","region","level","type","topic","id"])S[k]=p.get(k)||null;
   S.q=S.q||"";S.refine={};for(const [k,v] of p.entries())if(k.startsWith("r."))S.refine[k.slice(2)]=v;
-  S.sort=p.get("sort")||"relevance";S.display=p.get("display")||"list";S.shown=PAGE_STEP;
+  S.sort=p.get("sort")||"country";if(!["country","name","recent","teaching","quality"].includes(S.sort))S.sort="country";S.display=p.get("display")||"list";S.shown=PAGE_STEP;
   $("#q").value=S.q;$("#sort").value=S.sort;
   document.querySelectorAll("[data-display]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.display===S.display));
 }
@@ -812,6 +894,8 @@ function route(){
     if(cur)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
   if(!DATA.length)return;
   if(S.view==="explore")renderExplore();else if(S.view==="countries")renderCountries();else if(S.view==="types")renderTypes();else renderAbout();
+  if(S.view==="about"&&S.to){const el=document.getElementById(S.to);if(el){el.scrollIntoView();el.focus({preventScroll:true});}}
+  else if(S.view!=="explore")window.scrollTo(0,0);
   writeHash();
 }
 function update(){S.shown=PAGE_STEP;renderExplore();writeHash();}
